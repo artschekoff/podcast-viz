@@ -1,4 +1,8 @@
 __pycache__/
+.venv/
+build/
+dist/
+_version.py
 *.bin
 /*.mp4
 /*.wav

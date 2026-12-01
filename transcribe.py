@@ -1,6 +1,6 @@
 """Word-level timestamps from a recording, using a local whisper.cpp (`whisper-cli`). No network.
 
-  python3 transcribe.py SRC words.json --model ggml-large-v3-turbo.bin [--language ru] [--vad-model ggml-silero.bin]
+  podcast-viz transcribe SRC words.json --model ggml-large-v3-turbo.bin [--language ru] [--vad-model ggml-silero.bin]
 
 Output: [{"w": word, "s": start_sec, "e": end_sec}, ...] in source time.
 """
@@ -25,7 +25,7 @@ def transcribe(src, model, language="auto", vad_model=None, start=0.0, duration=
     return sorted(words, key=lambda w: w["s"])
 
 
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
     ap.add_argument("out", help="words JSON to write")
@@ -36,3 +36,7 @@ if __name__ == "__main__":
     words = transcribe(a.src, a.model, a.language, a.vad_model)
     Path(a.out).write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
     print(f"{len(words)} words -> {a.out}")
+
+
+if __name__ == "__main__":
+    main()

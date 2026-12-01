@@ -1,10 +1,10 @@
 """Render every recording in a folder, each with its own shuffled mix of visual and subtitle styles.
 
-  python3 batch.py SRC_DIR OUT_DIR --model ggml-large-v3-turbo.bin [--language ru] [--workers 6] [--segment 60]
+  podcast-viz batch SRC_DIR OUT_DIR --model ggml-large-v3-turbo.bin [--language ru] [--workers 6] [--segment 60]
 
 Writes OUT_DIR/<source name>.mp4 and transcripts OUT_DIR/words/<source name>.json. Without --model the videos
 have no subtitles. Finished outputs and byte-identical duplicates are skipped, so it is safe to re-run.
-Starts only ffprobe, ffmpeg, whisper-cli and podcast_viz.py. No network.
+Starts only ffprobe, ffmpeg, whisper-cli and itself. No network.
 """
 import argparse
 import hashlib
@@ -61,7 +61,8 @@ def render(src, out, a):
                                capture_output=True, text=True, check=True).stdout)
     plan = mix(math.ceil(dur / a.segment), random.Random(src.name))
     part = out.with_suffix(".part.mp4")
-    cmd = [sys.executable, str(HERE / "podcast_viz.py"), str(src), str(part), "--segment", str(a.segment),
+    exe = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(HERE / "cli.py")]
+    cmd = exe + ["render", str(src), str(part), "--segment", str(a.segment),
            "--visual", "".join(p[0] for p in plan), "--subs", "".join(p[1] for p in plan),
            "--title", title_of(src), "--tagline", a.tagline, "--height", str(a.height)]
     r = subprocess.run(cmd + (["--words", str(words)] if words.exists() else []), capture_output=True, text=True)
@@ -71,7 +72,7 @@ def render(src, out, a):
           + ("\n     " + r.stderr.strip()[-300:] if r.returncode else ""), flush=True)
 
 
-if __name__ == "__main__":
+def main():
     plan = mix(40, random.Random(1))  # self-check
     assert len(plan) == 40 and set(plan) == set(COMBOS) and all(x[0] != y[0] for x, y in zip(plan, plan[1:]))
     assert title_of(Path("(1) Host_ «Talk_ Time &amp_ x 🔥 https___t.co_abc» _ Site.mp4")) == "Talk: Time & x"
@@ -102,3 +103,7 @@ if __name__ == "__main__":
     jobs.sort(key=lambda j: -j[0].stat().st_size)  # longest first, so the tail of the batch is not one huge file
     with ThreadPoolExecutor(a.workers) as ex:
         list(ex.map(lambda j: render(*j, a), jobs))
+
+
+if __name__ == "__main__":
+    main()

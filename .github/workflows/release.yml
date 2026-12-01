@@ -1,0 +1,63 @@
+name: release-binaries
+
+# Builds the Linux and Windows executables and attaches them to the release.
+# The macOS .dmg is built locally by `make release`, which also publishes the release that triggers this.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build for
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux_x86_64
+          - os: windows-latest
+            target: windows_x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build executable
+        run: |
+          python -m pip install -q -r requirements.txt pyinstaller
+          echo "__version__ = \"$TAG\"" > _version.py
+          python -m PyInstaller --onefile --noconfirm --log-level WARN --name podcast-viz cli.py
+      - name: Install ffmpeg
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          else choco install ffmpeg -y --no-progress; fi
+      - name: Smoke test the executable
+        run: |
+          test "$(./dist/podcast-viz --version)" = "podcast-viz $TAG"
+          mkdir -p t/in
+          ffmpeg -v error -f lavfi -i "sine=frequency=220:duration=4,tremolo=f=3:d=0.9" t/in/tone.wav
+          ./dist/podcast-viz render t/in/tone.wav t/tone.mp4 --mix --segment 1 --words demo --height 360
+          ./dist/podcast-viz batch t/in t/out --workers 1 --segment 2 --height 360
+          test -s t/tone.mp4 && test -s t/out/tone.mp4
+      - name: Pack and upload
+        run: |
+          base="podcast-viz_${TAG#v}_${{ matrix.target }}"
+          if [ "$RUNNER_OS" = Windows ]; then file="$base.zip"; (cd dist && 7z a -bso0 "../$file" podcast-viz.exe)
+          else file="$base.tar.gz"; tar -czf "$file" -C dist podcast-viz; fi
+          gh release upload "$TAG" "$file" --clobber --repo "$GITHUB_REPOSITORY"

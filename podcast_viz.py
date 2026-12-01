@@ -1,7 +1,7 @@
 """Turn an audio-only recording into an audio-reactive video with animated subtitles.
 
-  python3 podcast_viz.py episode.mp4 out.mp4 --visual A --subs K --words words.json
-  python3 podcast_viz.py episode.mp4 out.mp4 --mix --transcribe --model ggml-large-v3-turbo.bin --language ru
+  podcast-viz render episode.mp4 out.mp4 --visual A --subs K --words words.json
+  podcast-viz render episode.mp4 out.mp4 --mix --transcribe --model ggml-large-v3-turbo.bin --language ru
 
 Visual styles:   A neon orb, B pixel avatar, C generative ridges
 Subtitle styles: K karaoke, T terminal typewriter, P single-word pop
@@ -40,7 +40,7 @@ ap.add_argument("--mix", action="store_true", help="ignore --visual/--subs and s
 ap.add_argument("--segment", type=float, default=60, help="seconds per segment (default 60)")
 ap.add_argument("--start", type=float, default=0, help="start offset in seconds")
 ap.add_argument("--duration", type=float, help="seconds to render (default: to the end)")
-ap.add_argument("--words", help='words JSON [{"w","s","e"}] from transcribe.py, or "demo" for placeholder text')
+ap.add_argument("--words", help='words JSON [{"w","s","e"}] from `podcast-viz transcribe`, or "demo" for placeholder text')
 ap.add_argument("--transcribe", action="store_true", help="run whisper.cpp on the fly (needs --model)")
 ap.add_argument("--model", help="whisper.cpp ggml model file")
 ap.add_argument("--vad-model", help="optional Silero VAD ggml model")

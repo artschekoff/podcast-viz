@@ -259,6 +259,19 @@ def demo_words():  # placeholder text timed to voice energy; stands in until a r
     return out
 
 
+def snap(words):
+    """Whisper stretches the first word after a pause back over the whole silence (one word can 'last' a minute),
+    so its subtitle showed up while nobody was talking. Pull every word onto the voice and cap its length."""
+    out = []
+    for w, s, e in words:
+        i0, i1 = max(0, int(s * FPS)), min(NF, int(e * FPS) + 1)
+        v = np.flatnonzero(rms[i0:i1] > 0.12)
+        if len(v):
+            s, e = max(s, (i0 + v[0]) / FPS), min(e, (i0 + v[-1] + 1) / FPS)
+        out.append((w, max(s, e - 0.35 - 0.09 * len(w)), e))  # still too long: the word itself sits at the end
+    return out
+
+
 if ARGS.words == "demo":
     WORDS = demo_words()
 elif ARGS.words or ARGS.transcribe:
@@ -268,7 +281,7 @@ elif ARGS.words or ARGS.transcribe:
     else:
         from transcribe import transcribe
         found = transcribe(SRC, ARGS.model, ARGS.language, ARGS.vad_model, START, NF / FPS)
-    WORDS = [(w["w"], w["s"] - START, w["e"] - START) for w in found if START <= w["s"] < START + NF / FPS]
+    WORDS = snap([(w["w"], w["s"] - START, w["e"] - START) for w in found if START <= w["s"] < START + NF / FPS])
 else:
     WORDS = []
 PHRASES, cur = [], []

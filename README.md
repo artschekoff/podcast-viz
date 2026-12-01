@@ -1,4 +1,4 @@
-![podcast-viz](docs/banner.png)
+![podcast-viz](docs/hero.jpg)
 
 # podcast-viz
 
@@ -21,6 +21,10 @@ unattended: the picture moves with the voice, and the words appear on screen as 
 - **Batch mode.** Point it at a folder and get one video per recording.
 
 ## Styles
+
+Real frames from the tool:
+
+![the three visual styles with the three subtitle styles](docs/styles.png)
 
 | `--visual` | Look |
 |---|---|
